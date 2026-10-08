@@ -208,18 +208,65 @@ Both the `json` output and `warden --json` produce the same versioned report:
 
 ## CLI
 
-You need Node.js 24 or later.
+You need Node.js 24 or later. The CLI doesn't depend on GitHub, so you can run it on your own machine or in any CI system.
+
+### Install
 
 ```bash
-pnpm install
-cp .env.example .env          # then set YUANXI_TOKEN
-pnpm warden                   # scan the current checkout's origin + branch
+git clone https://github.com/oss-infra/warden-action.git
 ```
 
-The CLI reads the token from `--token`, `WARDEN_TOKEN`, or `YUANXI_TOKEN`, and also loads `.env`. By default it scans `remote.origin.url` on the current branch. Pass options to override:
+`dist/cli/index.js` is a self-contained bundle, so it runs without `pnpm install`:
 
 ```bash
-pnpm warden \
+node warden-action/dist/cli/index.js --help
+```
+
+To call it as `warden` from any directory, add an alias to your shell profile:
+
+```bash
+alias warden="node $HOME/path/to/warden-action/dist/cli/index.js"
+```
+
+To run from source, run `pnpm install` and then `pnpm warden` inside `warden-action`. pnpm runs scripts from the package directory, so `pnpm warden` scans `warden-action` itself unless you pass `--repository` and `--branch`.
+
+### Provide the Token
+
+The CLI reads the token from `--token`, `WARDEN_TOKEN`, or `YUANXI_TOKEN`, in that order, and loads `.env` from the current directory. Prefer an environment variable to `--token` so the token stays out of your shell history:
+
+```bash
+export YUANXI_TOKEN=your-token
+```
+
+If you put the token in a `.env` file, make sure that file is git-ignored.
+
+### Scan a Local Project
+
+Run `warden` inside a Git checkout. It scans `remote.origin.url` on the current branch:
+
+```bash
+cd ~/code/my-project
+warden
+```
+
+Yuanxi clones the repository itself, so:
+
+- Push the branch first. Uncommitted and unpushed changes are not scanned.
+- The repository must be public on GitHub or Gitee.
+- If `origin` is an SSH URL (`git@github.com:...`), pass the HTTPS URL with `--repository`.
+
+To scan a public repository without a local checkout, pass both `--repository` and `--branch`:
+
+```bash
+warden --repository https://github.com/example/project --branch main
+```
+
+### Options and Exit Codes
+
+Pass options to override the defaults:
+
+```bash
+warden \
   --repository https://github.com/example/project \
   --branch main \
   --scan-type security \
@@ -234,6 +281,13 @@ CLI options follow the Action inputs, using kebab-case (for example `--fail-on-s
 | `0`       | Policy passed                                       |
 | `1`       | Policy failed                                       |
 | `2`       | Configuration, network, API, scan, or timeout error |
+
+The CLI has no `enforce_policy`. To report findings without failing a script, treat exit code `1` as success:
+
+```bash
+warden --json > warden-report.json || [ $? -eq 1 ]
+jq '.result, .summary' warden-report.json
+```
 
 ## Security Notes
 

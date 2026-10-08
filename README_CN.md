@@ -8,14 +8,25 @@
 
 ## 目录
 
+- [目录](#目录)
 - [工作原理](#工作原理)
 - [快速开始](#快速开始)
 - [GitHub Action](#github-action)
+  - [扫描目标](#扫描目标)
+  - [Fork PR](#fork-pr)
+  - [输入参数](#输入参数)
+  - [输出参数](#输出参数)
+  - [在后续步骤中使用报告](#在后续步骤中使用报告)
 - [失败策略](#失败策略)
 - [JSON 报告](#json-报告)
 - [命令行工具](#命令行工具)
+  - [安装](#安装)
+  - [提供令牌](#提供令牌)
+  - [扫描本地项目](#扫描本地项目)
+  - [参数与退出码](#参数与退出码)
 - [安全说明](#安全说明)
 - [开发](#开发)
+- [参考资料](#参考资料)
 
 ## 工作原理
 
@@ -208,18 +219,65 @@ PR 门禁请使用 `enforce_policy: true`，定时扫描或仅供参考的扫描
 
 ## 命令行工具
 
-需要 Node.js 24 或更高版本。
+需要 Node.js 24 或更高版本。CLI 不依赖 GitHub，可以在本机或任意 CI 系统中运行。
+
+### 安装
 
 ```bash
-pnpm install
-cp .env.example .env          # 然后设置 YUANXI_TOKEN
-pnpm warden                   # 扫描当前仓库的 origin 和当前分支
+git clone https://github.com/oss-infra/warden-action.git
 ```
 
-CLI 从 `--token`、`WARDEN_TOKEN` 或 `YUANXI_TOKEN` 读取令牌，也会加载 `.env`。默认扫描当前分支的 `remote.origin.url`，可以用参数覆盖：
+`dist/cli/index.js` 是自包含的打包产物，无需 `pnpm install` 即可运行：
 
 ```bash
-pnpm warden \
+node warden-action/dist/cli/index.js --help
+```
+
+如果想在任意目录下直接使用 `warden` 命令，可以在 shell 配置文件中添加别名：
+
+```bash
+alias warden="node $HOME/path/to/warden-action/dist/cli/index.js"
+```
+
+如果要从源码运行，请在 `warden-action` 目录中执行 `pnpm install`，然后执行 `pnpm warden`。pnpm 会在包目录中运行脚本，所以除非传入 `--repository` 和 `--branch`，`pnpm warden` 扫描的是 `warden-action` 自身。
+
+### 提供令牌
+
+CLI 依次从 `--token`、`WARDEN_TOKEN`、`YUANXI_TOKEN` 读取令牌，并会加载当前目录下的 `.env`。建议用环境变量而不是 `--token`，避免令牌留在 shell 历史中：
+
+```bash
+export YUANXI_TOKEN=your-token
+```
+
+如果把令牌写进 `.env` 文件，请确认该文件已被 git 忽略。
+
+### 扫描本地项目
+
+在 Git 仓库目录中执行 `warden`，会扫描当前分支的 `remote.origin.url`：
+
+```bash
+cd ~/code/my-project
+warden
+```
+
+仓库由源蜥自行克隆，因此：
+
+- 请先推送分支。未提交或未推送的改动不会被扫描。
+- 仓库必须是 GitHub 或 Gitee 上的公开仓库。
+- 如果 `origin` 是 SSH 地址（`git@github.com:...`），请用 `--repository` 传入 HTTPS 地址。
+
+不在本地仓库目录中时，同时传入 `--repository` 和 `--branch` 即可扫描任意公开仓库：
+
+```bash
+warden --repository https://github.com/example/project --branch main
+```
+
+### 参数与退出码
+
+可以用参数覆盖默认值：
+
+```bash
+warden \
   --repository https://github.com/example/project \
   --branch main \
   --scan-type security \
@@ -234,6 +292,13 @@ CLI 参数与 Action 输入一一对应，但使用短横线命名（例如 `--f
 | `0`    | 策略通过                               |
 | `1`    | 策略未通过                             |
 | `2`    | 配置、网络、API、扫描失败或超时错误   |
+
+CLI 没有 `enforce_policy`。如果只想报告问题、不让脚本失败，可以把退出码 `1` 视为成功：
+
+```bash
+warden --json > warden-report.json || [ $? -eq 1 ]
+jq '.result, .summary' warden-report.json
+```
 
 ## 安全说明
 
