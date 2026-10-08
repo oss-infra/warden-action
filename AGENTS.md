@@ -4,14 +4,14 @@ GitHub Action + Node.js CLI that runs remote Yuanxi security/license scans. See 
 
 ## Commands
 
-- `pnpm check` — typecheck + test + build. Run before finishing any change.
+- `pnpm check` — typecheck + test + build. Run before finishing any change. No CI workflow runs it; [.github/workflows/](.github/workflows/) only run scans.
 - `pnpm test` — `tsx --test test/*.test.ts` (Node built-in runner).
 - `pnpm build` — `ncc` bundles into `dist/` (Action) and `dist/cli/` (CLI).
 - `pnpm warden --help` — run the CLI from source. Needs a real token and network; don't run it just to verify changes.
 
 ## Rules
 
-- **`dist/` is committed and is what the Action executes.** After any `src/` change, run `pnpm build` and include the regenerated `dist/` files.
+- **`dist/` is committed and is what the Action executes.** After any `src/` change, run `pnpm build` and include the regenerated `dist/` files. The PR workflow uses `pull_request_target` and runs the action from the **base** commit, so a PR's own changes never run in its checks. Don't change it to check out the PR head.
 - **Keep `action.ts` thin.** It calls `void main()` on import and can't be unit-tested. Put logic in `config.ts`, `github-context.ts`, `scanner.ts`, `policy.ts`, or `format.ts` and test it there.
 - **`@actions/core` and `@actions/github` are ESM-only; this package is CommonJS.** Keep the dynamic `await import(...)` calls in [src/action.ts](src/action.ts). Don't turn them into static imports.
 - Relative imports have no extension (`./config`), matching the CommonJS + `NodeNext` setup.
@@ -28,6 +28,8 @@ Update all of these together:
 3. [src/cli.ts](src/cli.ts): the `HELP` text, `VALUE_OPTIONS`/`BOOLEAN_OPTIONS`, and `main()`. The flag is the kebab-case form of the input name.
 4. [src/config.ts](src/config.ts): `ConfigValues` and validation in `buildConfig`, plus `ScanConfig` in [src/types.ts](src/types.ts)
 5. The input tables in **both** [README.md](README.md) and [README_CN.md](README_CN.md). They mirror each other section by section.
+
+Exception: Action-only inputs that control the job outcome, like `enforce_policy`, are parsed in `action.ts` and stay out of `ScanConfig` and the CLI. The CLI uses exit codes for this instead.
 
 Outputs follow the same pattern: `action.yml` → `core.setOutput` → both READMEs. If you change the JSON report shape, bump `schemaVersion` in [src/format.ts](src/format.ts).
 
