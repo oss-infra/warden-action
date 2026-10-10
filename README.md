@@ -8,30 +8,32 @@ It sends only the repository URL and branch to Yuanxi. It does not upload local 
 
 ## Contents
 
+- [Contents](#contents)
 - [How It Works](#how-it-works)
 - [Quick Start](#quick-start)
 - [GitHub Action](#github-action)
+  - [Scan Target](#scan-target)
+  - [Fork Pull Requests](#fork-pull-requests)
+  - [Inputs](#inputs)
+  - [Outputs](#outputs)
+  - [Using the Report in Later Steps](#using-the-report-in-later-steps)
 - [Failure Policy](#failure-policy)
 - [JSON Report](#json-report)
 - [CLI](#cli)
+  - [Install](#install)
+  - [Provide the Token](#provide-the-token)
+  - [Scan a Local Project](#scan-a-local-project)
+  - [Options and Exit Codes](#options-and-exit-codes)
 - [Security Notes](#security-notes)
 - [Development](#development)
+- [References](#references)
 
 ## How It Works
 
-```mermaid
-flowchart LR
-  A[Resolve repository + branch] --> B[Create Yuanxi scan]
-  B --> C[Poll status until done]
-  C --> D[Fetch vulnerabilities and licenses]
-  D --> E[Evaluate policy]
-  E --> F[Annotations, outputs, summary, exit code]
-```
-
-1. **Resolve the target.** Uses explicit inputs, or the GitHub event, or the local Git checkout (CLI).
-2. **Scan.** Submits the repository to Yuanxi and polls until the scan completes, fails, or times out.
-3. **Collect results.** Fetches every page of vulnerabilities and license data. Vulnerabilities already marked as fixed (`已修复`), false positive (`误报`), or ignored (`忽略`) are left out.
-4. **Evaluate the policy.** Decides `PASSED` or `FAILED` from your thresholds.
+1. **Resolve the target.** Uses explicit inputs first, then the GitHub event (Action) or the local Git checkout (CLI).
+2. **Scan.** Submits the repository to Yuanxi, which clones it, then polls until the scan completes, fails, or `timeout_seconds` runs out.
+3. **Collect results.** Fetches every page of vulnerabilities and/or license data, depending on `scan_type`. Vulnerabilities marked in Yuanxi as fixed (`已修复`), false positive (`误报`), or ignored (`忽略`) are left out.
+4. **Evaluate the policy.** Decides `PASSED` or `FAILED` from your thresholds and reports it through annotations, outputs, and the job summary (Action) or stdout and the exit code (CLI).
 
 ## Quick Start
 
@@ -47,6 +49,9 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   scan:
     runs-on: ubuntu-latest
@@ -56,7 +61,7 @@ jobs:
           token: ${{ secrets.YUANXI_TOKEN }}
 ```
 
-You do not need `actions/checkout`, because the scan runs remotely on Yuanxi.
+You do not need `actions/checkout`, because the scan runs remotely on Yuanxi. The Action doesn't use `GITHUB_TOKEN`. For pull requests from forks, see [Fork Pull Requests](#fork-pull-requests).
 
 > [!NOTE]
 > These examples use `@main`. Once a `v1` tag is published, pin to `oss-infra/warden-action@v1`.
@@ -65,14 +70,14 @@ You do not need `actions/checkout`, because the scan runs remotely on Yuanxi.
 
 ### Scan Target
 
-If you set both `repository` and `branch`, the Action uses them as-is and works with any event. If you don't, it works them out from the event:
+`repository` and `branch` override the values worked out from the event. If you set both, the event isn't read at all, so the Action works with any event. Otherwise it uses:
 
 | Event                                   | Repository                  | Branch                     |
 | --------------------------------------- | --------------------------- | -------------------------- |
 | `pull_request`, `pull_request_target`   | PR head (source) repository | PR head (source) branch    |
 | `push`, `workflow_dispatch`, `schedule` | Event repository            | Branch from `refs/heads/*` |
 
-Pull requests are scanned from their source branch, not the base branch or GitHub's temporary merge ref. Tag pushes do not point to a branch, so set `branch` explicitly for them.
+Pull requests are scanned from their source branch, not the base branch or GitHub's temporary merge ref. Tag pushes don't point to a branch, so set both `repository` and `branch` for them.
 
 GitHub and Gitee HTTPS URLs get a `.git` suffix if they don't already have one, because Yuanxi expects it.
 
@@ -105,7 +110,7 @@ jobs:
 | Input                      | Default                         | Description                                                                      |
 | -------------------------- | ------------------------------- | -------------------------------------------------------------------------------- |
 | `token`                    | **required**                    | Yuanxi access token                                                              |
-| `scan_type`                | `all`                           | `security`, `licenses`, or `all` (aliases: `stc` = security, `sca` = licenses)   |
+| `scan_type`                | `all`                           | Results to fetch and evaluate: `security`, `licenses`, or `all` (aliases: `stc` = security, `sca` = licenses) |
 | `repository`               | from event                      | Public GitHub/Gitee repository URL                                               |
 | `branch`                   | from event                      | Branch to scan                                                                   |
 | `project_name`             | generated                       | Stable Yuanxi project name, 1-30 characters                                      |
@@ -118,7 +123,7 @@ jobs:
 | `api_base_url`             | `https://cybersec.antgroup.com` | Yuanxi API origin                                                                |
 | `debug`                    | `false`                         | Log API requests and full responses, with secrets redacted                       |
 
-If you omit `project_name`, it is built from the repository name and branch. Names longer than 30 characters are shortened and given a short hash so they stay unique and stable.
+Boolean inputs accept only `true` or `false`. If you omit `project_name`, it is built from the repository name and branch. Names longer than 30 characters are shortened and given a short hash so they stay unique and stable.
 
 ### Outputs
 
@@ -134,7 +139,9 @@ If you omit `project_name`, it is built from the repository name and branch. Nam
 | `license_conflicts` | Number of project license conflicts      |
 | `json`              | Full [structured report](#json-report)   |
 
-The Action also writes a job summary and adds annotations. It shows up to 20 per category, with the most severe vulnerabilities first. Blocking findings are errors and everything else is a warning.
+If the scan or an API call fails, only `result` (`FAILED`) is set and the other outputs are empty, so check `json != ''` before using the report.
+
+The Action also writes a job summary (result, counts, and report link) and adds up to 20 annotations per category, most severe vulnerabilities first. Blocking findings are errors when `enforce_policy` is `true`; everything else is a warning. GitHub displays at most 10 error and 10 warning annotations per step, so use the `json` output for the full list.
 
 ### Using the Report in Later Steps
 
@@ -171,7 +178,7 @@ Severity levels, from lowest to highest:
 | `high`      | 高危        |
 | `critical`  | 严重        |
 
-`none` turns off vulnerability-based failures.
+`fail_on_severity` accepts either column, case-insensitively. `none` turns off vulnerability-based failures. Vulnerabilities with an empty or unrecognized rank never block.
 
 The defaults block `high` and `critical` vulnerabilities and any license conflict. Risky component licenses are reported but don't block.
 
@@ -254,6 +261,7 @@ Yuanxi clones the repository itself, so:
 - Push the branch first. Uncommitted and unpushed changes are not scanned.
 - The repository must be public on GitHub or Gitee.
 - If `origin` is an SSH URL (`git@github.com:...`), pass the HTTPS URL with `--repository`.
+- In a detached HEAD (common in CI checkouts), there is no current branch, so pass `--branch`.
 
 To scan a public repository without a local checkout, pass both `--repository` and `--branch`:
 
@@ -274,7 +282,7 @@ warden \
   --json
 ```
 
-CLI options follow the Action inputs, using kebab-case (for example `--fail-on-severity`). The CLI also has `--json` (print the report to stdout) and `--help`. Progress and debug logs go to stderr, so stdout stays machine-readable.
+CLI options mirror the Action inputs in kebab-case (`fail_on_severity` becomes `--fail-on-severity`), except that `--debug` is a flag without a value. The CLI also has `--json` (print the report to stdout) and `--help`. Without `--json`, it prints one line per finding followed by a summary. Progress and debug logs go to stderr, so stdout stays machine-readable.
 
 | Exit code | Meaning                                             |
 | --------- | --------------------------------------------------- |
@@ -292,8 +300,7 @@ jq '.result, .summary' warden-report.json
 ## Security Notes
 
 - Yuanxi requires the token as a URL query parameter. The Action registers it as a secret so GitHub masks it in logs, and `debug` output redacts it. Don't turn on HTTP tracing (such as `NODE_DEBUG=http`) in CI.
-- Each API request times out after 60 seconds. The whole scan is limited by `timeout_seconds`.
-- Only public repositories are supported, because Yuanxi clones the repository itself.
+- Each API request times out after 60 seconds, and `timeout_seconds` limits how long to wait for the scan to finish. A timed-out scan is not cancelled on Yuanxi.
 
 ## Development
 
@@ -303,6 +310,8 @@ cd warden-action
 pnpm install
 pnpm check        # typecheck + test + build
 ```
+
+No CI workflow runs `pnpm check`, so run it before opening a pull request. The PR workflow uses `pull_request_target` and runs the Action from the base commit, so a pull request's own changes to the Action are not exercised by its checks.
 
 | Path                    | Responsibility                                         |
 | ----------------------- | ------------------------------------------------------ |
@@ -316,6 +325,7 @@ pnpm check        # typecheck + test + build
 | `src/policy.ts`         | Severity thresholds and pass/fail evaluation           |
 | `src/format.ts`         | Human-readable messages and the structured JSON report |
 | `src/types.ts`          | Yuanxi API and internal types                          |
+| `scripts/batch-scan.mjs`| Batch-scans repositories from a GitHub org CSV export  |
 
 `dist/index.js` (Action) and `dist/cli/index.js` (CLI) are committed bundles. Run `pnpm build` and commit `dist/` after any change under `src/`.
 
