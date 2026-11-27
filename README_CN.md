@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-`warden-action` 借助[源蜥安全分析平台](https://cybersec.antgroup.com/)，检查公开 GitHub 或 Gitee 仓库中的依赖漏洞和开源许可证问题。它可以作为 **GitHub Action** 使用，也可以作为 **Node.js 命令行工具**使用。
+`warden-action` 借助[源蜥安全分析平台](https://cybersec.antgroup.com/)，检查公开 GitHub 或 Gitee 仓库中的依赖漏洞、开源许可证问题，以及硬编码账密等敏感信息泄漏。它可以作为 **GitHub Action** 使用，也可以作为 **Node.js 命令行工具**使用。
 
 它只把仓库地址和分支发给源蜥，不上传本地文件，也不会执行仓库代码。
 
@@ -22,8 +22,10 @@
 
 1. **确定目标**：优先使用显式输入，其次是 GitHub 事件（Action）或本地 Git 仓库（CLI）。
 2. **扫描**：把仓库提交给源蜥，由源蜥自行克隆，然后轮询，直到扫描完成、失败或超过 `timeout_seconds`。
-3. **收集结果**：按 `scan_type` 拉取所有分页的漏洞和/或许可证数据。在源蜥中已标记为 `已修复`、`误报` 或 `忽略` 的漏洞会被排除。
+3. **收集结果**：按 `scan_type` 拉取所有分页的漏洞、许可证和/或敏感信息风险数据。在源蜥中已标记为 `已修复`、`误报` 或 `忽略` 的问题会被排除，敏感信息风险对应的状态码为 `5`、`6`/`7` 和 `9`。
 4. **评估策略**：根据阈值得出 `PASSED` 或 `FAILED`，并通过注解、输出参数和 job summary（Action）或 stdout 和退出码（CLI）报告。
+
+Warden 不会把缺失的报告当作没有风险。源蜥会标明许可证报告和敏感信息报告是否就绪：报告仍在生成时，Warden 会在与扫描相同的 `timeout_seconds` 内等待；源蜥表示检测失败或从未执行时，运行会失败。源蜥会一直返回项目最近一次成功的敏感信息报告，直到新的扫描替换它，因此 Warden 只采用 `scanJobId` 等于 `scan_id` 的报告。
 
 ## 快速开始
 
@@ -97,21 +99,22 @@ jobs:
 
 ### 输入参数
 
-| 参数                       | 默认值                          | 说明                                                                                            |
-| -------------------------- | ------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `token`                    | **必填**                        | 源蜥访问令牌                                                                                    |
-| `scan_type`                | `all`                           | 要拉取和评估的结果：`security`、`licenses` 或 `all`（别名：`stc` = security，`sca` = licenses） |
-| `repository`               | 事件解析                        | 公开 GitHub/Gitee 仓库地址                                                                      |
-| `branch`                   | 事件解析                        | 要扫描的分支                                                                                    |
-| `project_name`             | 自动生成                        | 稳定的源蜥项目名，1-30 个字符                                                                   |
-| `fail_on_severity`         | `high`                          | 触发阻断的最低等级：`warning`、`low`、`medium`、`high`、`critical`、`none`                      |
-| `fail_on_license_conflict` | `true`                          | 项目许可证与组件许可证冲突时失败                                                                |
-| `fail_on_license_risk`     | `false`                         | 组件许可证被标记为风险时失败                                                                    |
-| `enforce_policy`           | `true`                          | 设为 `false` 即 review 模式：问题只以 warning 报告，不使任务失败                                |
-| `timeout_seconds`          | `1200`                          | 等待扫描完成的最长时间                                                                          |
-| `poll_interval_seconds`    | `10`                            | 两次状态查询之间的间隔                                                                          |
-| `api_base_url`             | `https://cybersec.antgroup.com` | 源蜥 API 地址                                                                                   |
-| `debug`                    | `false`                         | 输出 API 请求和完整响应，敏感信息已脱敏                                                         |
+| 参数                         | 默认值                          | 说明                                                                                            |
+| ---------------------------- | ------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `token`                      | **必填**                        | 源蜥访问令牌                                                                                    |
+| `scan_type`                  | `all`                           | 要拉取和评估的结果：`security`、`licenses`、`sensitive` 或 `all`（别名：`stc` = security，`sca` = licenses） |
+| `repository`                 | 事件解析                        | 公开 GitHub/Gitee 仓库地址                                                                      |
+| `branch`                     | 事件解析                        | 要扫描的分支                                                                                    |
+| `project_name`               | 自动生成                        | 稳定的源蜥项目名，1-30 个字符                                                                   |
+| `fail_on_severity`           | `high`                          | 触发阻断的最低等级：`warning`、`low`、`medium`、`high`、`critical`、`none`                      |
+| `fail_on_license_conflict`   | `true`                          | 项目许可证与组件许可证冲突时失败                                                                |
+| `fail_on_license_risk`       | `false`                         | 组件许可证被标记为风险时失败                                                                    |
+| `fail_on_sensitive_severity` | `high`                          | 敏感信息风险触发阻断的最低等级，取值与 `fail_on_severity` 相同                                  |
+| `enforce_policy`             | `true`                          | 设为 `false` 即 review 模式：问题只以 warning 报告，不使任务失败                                |
+| `timeout_seconds`            | `1200`                          | 等待扫描及其报告完成的最长时间                                                                  |
+| `poll_interval_seconds`      | `10`                            | 两次状态查询之间的间隔                                                                          |
+| `api_base_url`               | `https://cybersec.antgroup.com` | 源蜥 API 地址                                                                                   |
+| `debug`                      | `false`                         | 输出 API 请求和完整响应，敏感信息已脱敏                                                         |
 
 布尔类型的参数只接受 `true` 或 `false`。不设置 `project_name` 时，会用仓库名和分支生成项目名。超过 30 个字符的名称会被截断并加上短哈希，确保名称唯一且稳定。
 
@@ -127,11 +130,12 @@ jobs:
 | `vulnerabilities`   | 待处置漏洞数量                 |
 | `license_risks`     | 许可证有风险的组件数量         |
 | `license_conflicts` | 项目许可证冲突数量             |
+| `sensitive_risks`   | 待处置敏感信息风险数量         |
 | `json`              | 完整的[结构化报告](#json-报告) |
 
 如果扫描或 API 调用失败，只会设置 `result`（`FAILED`），其他输出为空，所以使用报告前请先判断 `json != ''`。
 
-Action 还会写入 job summary（结果、数量和报告链接），并为每类问题最多添加 20 条注解，漏洞按严重程度从高到低排列。`enforce_policy` 为 `true` 时阻断项显示为 error，其余显示为 warning。GitHub 每个 step 最多只显示 10 条 error 和 10 条 warning 注解，完整列表请查看 `json` 输出。
+Action 还会写入 job summary（结果、数量和报告链接），并为每类问题最多添加 20 条注解，漏洞和敏感信息风险按严重程度从高到低排列。`enforce_policy` 为 `true` 时阻断项显示为 error，其余显示为 warning。GitHub 每个 step 最多只显示 10 条 error 和 10 条 warning 注解，完整列表请查看 `json` 输出。
 
 ### 在后续步骤中使用报告
 
@@ -156,21 +160,24 @@ Action 还会写入 job summary（结果、数量和报告链接），并为每�
 
 - 有漏洞的等级达到或高于 `fail_on_severity`；
 - `fail_on_license_conflict` 为 `true`，并且至少有一个许可证冲突；
-- `fail_on_license_risk` 为 `true`，并且至少有一个组件许可证被标记为风险。
+- `fail_on_license_risk` 为 `true`，并且至少有一个组件许可证被标记为风险；
+- 有敏感信息风险的等级达到或高于 `fail_on_sensitive_severity`。
 
-漏洞等级从低到高：
+风险等级从低到高：
 
-| 输入值     | 源蜥等级 |
-| ---------- | -------- |
-| `warning`  | 警告     |
-| `low`      | 低危     |
-| `medium`   | 中危     |
-| `high`     | 高危     |
-| `critical` | 严重     |
+| 输入值     | 源蜥漏洞等级 | 源蜥敏感信息等级 |
+| ---------- | ------------ | ---------------- |
+| `warning`  | 警告         | `Warn`           |
+| `low`      | 低危         | `Low`            |
+| `medium`   | 中危         | `Medium`         |
+| `high`     | 高危         | `High`           |
+| `critical` | 严重         | `Urgent`         |
 
-`fail_on_severity` 两列的值都接受，不区分大小写。`none` 表示漏洞不会导致失败。等级为空或无法识别的漏洞不会阻断。
+`fail_on_severity` 和 `fail_on_sensitive_severity` 接受任一列的值，不区分大小写。`none` 表示该类问题不会导致失败。等级为空或无法识别的问题（包括敏感信息等级 `Unknown`）不会阻断。
 
-默认情况下，高危、严重漏洞和任何许可证冲突都会导致失败。风险组件许可证只报告，不阻断。
+默认情况下，高危、严重的漏洞和敏感信息风险，以及任何许可证冲突都会导致失败。风险组件许可证只报告，不阻断。
+
+源蜥目前把大多数硬编码凭据（如私钥、AccessKey 和 Token）评为 `Medium`，因此在默认的 `high` 下它们只报告、不阻断。如需阻断，请设置 `fail_on_sensitive_severity: medium`，本仓库自己的工作流就是这样配置的。
 
 `enforce_policy` 只决定任务是否失败，不影响结果：
 
@@ -188,20 +195,23 @@ PR 门禁请使用 `enforce_policy: true`，定时扫描或仅供参考的扫描
 
 ```jsonc
 {
-  "schemaVersion": "1.0",
+  "schemaVersion": "1.1",
   "target":  { "repository": "...", "branch": "main", "scanType": "all" },
   "scan":    { "status": "扫描完成", "projectName": "...", "projectId": "...", "scanId": "...",
                "shareLink": "...", "projectPackage": "JAVA(Maven)", "licensePackage": "maven" },
   "result":  "FAILED",
-  "summary": { "vulnerabilities": 3, "blockingVulnerabilities": 1, "licenseRisks": 0, "licenseConflicts": 1 },
+  "summary": { "vulnerabilities": 3, "blockingVulnerabilities": 1, "licenseRisks": 0, "licenseConflicts": 1,
+               "sensitiveRisks": 2, "blockingSensitiveRisks": 1 },
   "details": {
-    "vulnerabilities": [], "licenses": [],
-    "blockingVulnerabilities": [], "licenseRisks": [], "licenseConflicts": []
+    "vulnerabilities": [], "licenses": [], "sensitiveRisks": [],
+    "blockingVulnerabilities": [], "licenseRisks": [], "licenseConflicts": [], "blockingSensitiveRisks": []
   }
 }
 ```
 
-`details` 保留源蜥返回的全部字段，包括此处没有列出的新字段。
+`details` 保留源蜥返回的全部字段，包括此处没有列出的新字段。唯一的例外是敏感信息风险的命中原文（`sensitiveInfo` 中的 `evidence`、`evidenceText` 和 `highLightLineList`），Warden 会丢弃这些字段，避免泄漏的密钥出现在日志、输出参数和 artifact 中。每条敏感信息风险包含 `id`、`subject`、`type`、`rank` 和 `status`，可能包含 `detectTime`、`remark`，以及含 `ruleCode` 和 `filePath` 的 `sensitiveInfo`。
+
+Schema `1.1` 在 `summary` 和 `details` 中新增了 `sensitiveRisks` 和 `blockingSensitiveRisks` 字段。
 
 ## 命令行工具
 
@@ -249,8 +259,7 @@ warden
 仓库由源蜥自行克隆，因此：
 
 - 请先推送分支。未提交或未推送的改动不会被扫描。
-- 仓库必须是 GitHub 或 Gitee 上的公开仓库。
-- 如果 `origin` 是 SSH 地址（`git@github.com:...`），请用 `--repository` 传入 HTTPS 地址。
+- 仓库必须是 GitHub 或 Gitee 上的公开仓库。SSH 地址（`git@github.com:owner/repo.git`）与 HTTPS 地址同样可用。
 - 处于 detached HEAD（CI 中常见）时没有当前分支，请传入 `--branch`。
 
 不在本地仓库目录中时，同时传入 `--repository` 和 `--branch` 即可扫描任意公开仓库：
@@ -272,7 +281,7 @@ warden \
   --json
 ```
 
-CLI 参数与 Action 输入一一对应，但使用短横线命名（例如 `fail_on_severity` 对应 `--fail-on-severity`），其中 `--debug` 是不带值的开关。CLI 还支持 `--json`（把报告输出到 stdout）和 `--help`。不加 `--json` 时，每个问题输出一行，最后输出摘要。进度和调试日志写到 stderr，所以 stdout 可以直接交给程序解析。
+CLI 参数与 Action 输入一一对应，但使用短横线命名（例如 `fail_on_severity` 对应 `--fail-on-severity`），其中 `--debug` 是不带值的开关。CLI 还支持 `--json`（把报告输出到 stdout）和 `--help`。不加 `--json` 时，每个问题输出一行（按严重程度从高到低），最后输出已扫描类别的摘要。导致策略失败的问题以 `[blocking]` 开头。进度、重试和调试日志写到 stderr，所以 stdout 可以直接交给程序解析。
 
 | 退出码 | 含义                                |
 | ------ | ----------------------------------- |
@@ -290,7 +299,8 @@ jq '.result, .summary' warden-report.json
 ## 安全说明
 
 - 源蜥要求把令牌放在 URL 查询参数中。Action 会把令牌注册为 secret，让 GitHub 在日志中屏蔽它，`debug` 输出也会脱敏。请勿在 CI 中开启 HTTP 跟踪（例如 `NODE_DEBUG=http`）。
-- 每个 API 请求 60 秒超时，`timeout_seconds` 限制等待扫描完成的时间。超时后源蜥上的扫描不会被取消。
+- 每个 API 请求 60 秒超时。状态查询和结果查询在遇到网络错误、HTTP 429 或 5xx 响应时最多重试两次；提交扫描从不重试，避免网络抖动时重复发起扫描。`timeout_seconds` 限制等待扫描及其报告的时间。超时后源蜥上的扫描不会被取消。
+- 日志、注解和报告中的敏感信息风险只列出文件和检测规则，不包含命中原文。
 
 ## 开发
 
@@ -306,14 +316,14 @@ pnpm check        # 类型检查 + 测试 + 构建
 | 路径                     | 职责                                   |
 | ------------------------ | -------------------------------------- |
 | `src/action.ts`          | Action 入口：读取输入、注解、输出      |
-| `src/cli.ts`             | CLI 入口：参数解析、Git 默认值、退出码 |
+| `src/cli.ts`             | CLI 入口：参数、Git 默认值、退出码     |
 | `src/config.ts`          | 校验并规范化输入，生成 `ScanConfig`    |
 | `src/github-context.ts`  | 从 GitHub 事件解析扫描目标             |
 | `src/run.ts`             | 组装 API 客户端、扫描器和策略          |
-| `src/scanner.ts`         | 扫描生命周期：创建、轮询、分页拉取     |
-| `src/api-client.ts`      | 源蜥 HTTP 客户端、错误处理、调试脱敏   |
+| `src/scanner.ts`         | 扫描生命周期：创建、等待报告、分页拉取 |
+| `src/api-client.ts`      | 源蜥 HTTP 客户端、重试、调试脱敏       |
 | `src/policy.ts`          | 等级阈值与通过/失败判定                |
-| `src/format.ts`          | 可读文本消息与结构化 JSON 报告         |
+| `src/format.ts`          | 问题列表、摘要与结构化 JSON 报告       |
 | `src/types.ts`           | 源蜥 API 与内部类型                    |
 | `scripts/batch-scan.mjs` | 基于 GitHub 组织 CSV 导出批量扫描仓库  |
 

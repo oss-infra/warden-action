@@ -1,14 +1,11 @@
 import { buildConfig, parseBoolean } from "./config";
 import {
-  licenseConflictMessage,
-  licenseRiskMessage,
+  findingGroups,
   resultLabel,
   structuredReport,
   summary,
-  vulnerabilityMessage,
 } from "./format";
 import { resolveGitHubTarget, type GitHubTarget } from "./github-context";
-import { severityScore } from "./policy";
 import { run } from "./run";
 
 // GitHub shows only a limited number of annotations per step.
@@ -47,6 +44,7 @@ export async function main(): Promise<void> {
       failOnSeverity: core.getInput("fail_on_severity"),
       failOnLicenseConflict: core.getInput("fail_on_license_conflict"),
       failOnLicenseRisk: core.getInput("fail_on_license_risk"),
+      failOnSensitiveSeverity: core.getInput("fail_on_sensitive_severity"),
       timeoutSeconds: core.getInput("timeout_seconds"),
       pollIntervalSeconds: core.getInput("poll_interval_seconds"),
       baseUrl: core.getInput("api_base_url"),
@@ -59,20 +57,15 @@ export async function main(): Promise<void> {
     const { results, policy } = await run(config, {
       onStatus: (status) => core.info(`Scan status: ${status}`),
       onDebug: (message) => core.info(`[debug] ${message}`),
+      onRetry: (message) => core.info(message),
     });
 
-    const annotate = (message: string, blocking: boolean) =>
-      enforcePolicy && blocking ? core.error(message) : core.warning(message);
-    const blocking = new Set(policy.blockingVulnerabilities);
-    const bySeverity = [...results.vulnerabilities].sort(
-      (a, b) => severityScore(b) - severityScore(a),
-    );
-    for (const item of bySeverity.slice(0, MAX_ANNOTATIONS))
-      annotate(vulnerabilityMessage(item), blocking.has(item));
-    for (const item of policy.licenseRisks.slice(0, MAX_ANNOTATIONS))
-      annotate(licenseRiskMessage(item), config.failOnLicenseRisk);
-    for (const item of policy.licenseConflicts.slice(0, MAX_ANNOTATIONS))
-      annotate(licenseConflictMessage(item), config.failOnLicenseConflict);
+    for (const findings of findingGroups(config, results, policy)) {
+      for (const { message, blocking } of findings.slice(0, MAX_ANNOTATIONS)) {
+        if (enforcePolicy && blocking) core.error(message);
+        else core.warning(message);
+      }
+    }
 
     core.setOutput("result", resultLabel(policy));
     core.setOutput("status", results.status);
@@ -82,11 +75,12 @@ export async function main(): Promise<void> {
     core.setOutput("vulnerabilities", results.vulnerabilities.length);
     core.setOutput("license_risks", policy.licenseRisks.length);
     core.setOutput("license_conflicts", policy.licenseConflicts.length);
+    core.setOutput("sensitive_risks", results.sensitiveRisks.length);
     core.setOutput(
       "json",
       JSON.stringify(structuredReport(config, results, policy)),
     );
-    await core.summary.addCodeBlock(summary(results, policy)).write();
+    await core.summary.addCodeBlock(summary(config, results, policy)).write();
     if (enforcePolicy && policy.failed)
       core.setFailed("Warden policy check failed");
   } catch (error) {

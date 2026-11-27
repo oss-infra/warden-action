@@ -35,6 +35,7 @@ jobs:
                   fail_on_severity: high
                   fail_on_license_conflict: true
                   fail_on_license_risk: true
+                  fail_on_sensitive_severity: medium
                   enforce_policy: true
 
             - name: Save structured report

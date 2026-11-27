@@ -18,6 +18,7 @@ test("buildConfig normalizes defaults and converts seconds to milliseconds", () 
   assert.equal(config.failOnSeverity, "high");
   assert.equal(config.failOnLicenseConflict, true);
   assert.equal(config.failOnLicenseRisk, false);
+  assert.equal(config.failOnSensitiveSeverity, "high");
   assert.equal(config.timeoutMs, 1_200_000);
   assert.equal(config.pollIntervalMs, 10_000);
 });
@@ -40,9 +41,10 @@ test("configuration parsers reject invalid values", () => {
   );
 });
 
-test("normalizeScanType supports documented aliases", () => {
+test("normalizeScanType supports documented values and aliases", () => {
   assert.equal(normalizeScanType("stc"), "security");
   assert.equal(normalizeScanType("sca"), "licenses");
+  assert.equal(normalizeScanType(" Sensitive "), "sensitive");
 });
 
 test("parseBoolean falls back to the default for blank values", () => {
@@ -71,6 +73,15 @@ test("buildConfig validates the severity threshold before scanning", () => {
   );
   assert.throws(
     () => buildConfig({ ...base, failOnSeverity: "severe" }),
-    /Invalid fail-on severity/,
+    /Invalid fail-on-severity: severe/,
+  );
+  assert.equal(
+    buildConfig({ ...base, failOnSensitiveSeverity: "Urgent" })
+      .failOnSensitiveSeverity,
+    "urgent",
+  );
+  assert.throws(
+    () => buildConfig({ ...base, failOnSensitiveSeverity: "severe" }),
+    /Invalid fail-on-sensitive-severity: severe/,
   );
 });

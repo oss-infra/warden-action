@@ -1,12 +1,12 @@
 name: Warden Action
-description: Scan a public GitHub or Gitee repository for vulnerabilities and license risks
+description: Scan a public GitHub or Gitee repository for vulnerabilities, license risks, and sensitive information leaks
 author: warden-action
 inputs:
   token:
     description: Yuanxi access token
     required: true
   scan_type:
-    description: Scan type (security, licenses, or all; aliases stc and sca)
+    description: Scan type (security, licenses, sensitive, or all; aliases stc and sca)
     required: false
     default: all
   repository:
@@ -30,12 +30,16 @@ inputs:
     description: Fail when a component has a risky license
     required: false
     default: "false"
+  fail_on_sensitive_severity:
+    description: Minimum sensitive information risk severity that fails the action (warning, low, medium, high, critical, or none)
+    required: false
+    default: high
   enforce_policy:
     description: Fail the job when the policy fails; set to false to only report findings as warnings
     required: false
     default: "true"
   timeout_seconds:
-    description: Maximum time in seconds to wait for the scan to finish
+    description: Maximum time in seconds to wait for the scan and its reports
     required: false
     default: "1200"
   poll_interval_seconds:
@@ -67,6 +71,8 @@ outputs:
     description: Number of risky component licenses returned
   license_conflicts:
     description: Number of project license conflicts returned
+  sensitive_risks:
+    description: Number of open sensitive information risks (fixed, false-positive, and ignored findings excluded)
   json:
     description: Structured JSON report for downstream integrations
 runs:

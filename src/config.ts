@@ -6,9 +6,15 @@ const SCAN_TYPE_ALIASES: Readonly<Record<string, ScanType>> = {
   stc: "security",
   sca: "licenses",
 };
+const SCAN_TYPES: ReadonlySet<string> = new Set<ScanType>([
+  "security",
+  "licenses",
+  "sensitive",
+  "all",
+]);
 
 function isScanType(value: string): value is ScanType {
-  return value === "security" || value === "licenses" || value === "all";
+  return SCAN_TYPES.has(value);
 }
 
 export function normalizeScanType(value = "all"): ScanType {
@@ -16,6 +22,14 @@ export function normalizeScanType(value = "all"): ScanType {
   const normalized = SCAN_TYPE_ALIASES[key] ?? key;
   if (!isScanType(normalized)) throw new Error(`Invalid scan type: ${value}`);
   return normalized;
+}
+
+/** Whether a scan of `scanType` collects and evaluates `category` results. */
+export function scanIncludes(
+  scanType: ScanType,
+  category: Exclude<ScanType, "all">,
+): boolean {
+  return scanType === "all" || scanType === category;
 }
 
 export interface ConfigValues {
@@ -29,6 +43,7 @@ export interface ConfigValues {
   failOnSeverity?: string | undefined;
   failOnLicenseConflict?: boolean | string | undefined;
   failOnLicenseRisk?: boolean | string | undefined;
+  failOnSensitiveSeverity?: string | undefined;
   timeoutSeconds?: number | string | undefined;
   pollIntervalSeconds?: number | string | undefined;
 }
@@ -79,6 +94,10 @@ export function buildConfig(values: ConfigValues): ScanConfig {
     failOnLicenseRisk: parseBoolean(
       values.failOnLicenseRisk,
       "fail-on-license-risk",
+    ),
+    failOnSensitiveSeverity: normalizeThreshold(
+      values.failOnSensitiveSeverity || undefined,
+      "fail-on-sensitive-severity",
     ),
     timeoutMs:
       parsePositiveNumber(values.timeoutSeconds, "timeout-seconds", 1200) *
