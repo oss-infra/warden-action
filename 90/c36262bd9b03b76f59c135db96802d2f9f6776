@@ -1,0 +1,124 @@
+src/api-client.ts
+  s_5ebb12ab51b9f5::t_168f8b90b5f84a 382-384
+  s_5ebb12ab51b9f5::t_13c3f922324cd0 315-318
+  s_5ebb12ab51b9f5::t_d5cac12ffef67a 20-22
+  s_5ebb12ab51b9f5::t_fcf04da22592ba 154-162,172-173,182-184,195-196,200,203,240-241,243-246,250-282,325,328-334,339,367
+  s_5ebb12ab51b9f5::t_f928fa4be90a38 17-19,25-36,76-87,93-94,98-103,110-112
+  s_5ebb12ab51b9f5::t_e060858a8f7315 8-9,234-239,242
+  s_5ebb12ab51b9f5::t_185217337e5cfa 374-381,385
+src/scanner.ts
+  s_5ebb12ab51b9f5::t_fe620b989f53e5 2,6,20,114-204,208,215-223,229-230,234-235,242-248,260-269,274-275,277,279
+  s_5ebb12ab51b9f5::t_c7505266ffab08 12-13,21,26-27,35-38,253-255,258-259,270,273,276,278,280,319-320,338-340,365
+  s_5ebb12ab51b9f5::t_d5ea97ab36d5d7 28-29,39-45,272,281
+  s_5ebb12ab51b9f5::t_821b301902b9a0 318,321-322,325-330,333-334,337,344,351-360
+  s_5ebb12ab51b9f5::t_168f8b90b5f84a 345-349
+src/config.ts
+  s_5ebb12ab51b9f5::t_a3c81c4df990b2 46,98-100
+  s_5ebb12ab51b9f5::t_b0918156102c50 9-14,17,27-32
+  s_5ebb12ab51b9f5::t_d2cc0c7fbcb03b 33-34
+  s_5ebb12ab51b9f5::t_550dbfa50af135 101
+dist/index.js
+  s_5ebb12ab51b9f5::t_83ac26142f0b85 1
+AGENTS.md
+  s_5ebb12ab51b9f5::t_d02926e1bbeb44 3,19-22,31,42
+src/policy.ts
+  s_5ebb12ab51b9f5::t_7247228c39c0c0 31,34-35,37,40,61-70,74,78-85,93,97-103
+  s_5ebb12ab51b9f5::t_c46f36ac2b0b80 3-19,21,36,45,55-60
+test/run.test.ts
+  s_5ebb12ab51b9f5::t_5f90d1a6eecfd6 19-24,37,47
+action.yml
+  s_5ebb12ab51b9f5::t_5fb84b670a731f 42
+  s_5ebb12ab51b9f5::t_21c9e8b567ebeb 2,9,33-36,74-75
+src/types.ts
+  s_5ebb12ab51b9f5::t_50bc2fb9925212 80
+  s_5ebb12ab51b9f5::t_838caeda404c5b 72-75
+  s_5ebb12ab51b9f5::t_08b17e42633315 1,7,76-77,79,83-99,114,123,138,165-166,168-178,206-213,230-235
+  s_5ebb12ab51b9f5::t_2e5baa1ceb5834 24-25
+  s_5ebb12ab51b9f5::t_518c23ccb79a13 23,54,81-82,141,145-147,151-159,161,167,180,182-183
+  s_5ebb12ab51b9f5::t_79e8f84564dc28 78
+  s_5ebb12ab51b9f5::t_a09dd60a9dd1a9 179
+.github/workflows/warden.yml
+  s_5ebb12ab51b9f5::t_6554a884ab1acf 54
+  s_5ebb12ab51b9f5::t_053470e986edac 26
+src/format.ts
+  s_5ebb12ab51b9f5::t_862b111ae67839 1-2,37,63,72-116,119-130
+  s_5ebb12ab51b9f5::t_9d7b16f62de189 54-56
+  s_5ebb12ab51b9f5::t_ccf41f3c09b436 9,25,60-62,64-71,138,153-154,159,169,190-191,196,200
+test/scanner.test.ts
+  s_5ebb12ab51b9f5::t_34a15e43d0a09f 343,346,356
+  s_5ebb12ab51b9f5::t_04b63e1f4d6770 5-6,14,16-21,23-24,28-31,33-38,61-68,142-144,151-152,155,159,161,171-172,190-200,219-224,226-232,263-268,270,272-277,279,281-302,304-305,307
+  s_5ebb12ab51b9f5::t_2e0fedcf794fee 271,280,306,328,334-342,344-345,347-355,357-365,369-383,400
+  s_5ebb12ab51b9f5::t_168f8b90b5f84a 366-368
+  s_5ebb12ab51b9f5::t_f0a6c543b68d5f 22,25-27
+  s_5ebb12ab51b9f5::t_566ffcee43bb5b 225,257,269,278,303
+  s_5ebb12ab51b9f5::t_243b6d7d29b584 69,233-256,258-262
+  s_5ebb12ab51b9f5::t_ef2971490815d7 91,145-150,201-218
+  s_5ebb12ab51b9f5::t_6aaf509584b276 32,40,56,81,92-96
+README.md
+  s_5ebb12ab51b9f5::t_e94167d34f0375 222
+  s_5ebb12ab51b9f5::t_8432d013ad4703 173-174,178-186,188,208,213-214,216-217,223-224
+  s_5ebb12ab51b9f5::t_e3ee328c00d1d9 5,35,39,112-123,125-127,133-144,148
+  s_5ebb12ab51b9f5::t_a460982ee9187b 38,124,272,294,312-313,329,333-334,336
+  s_5ebb12ab51b9f5::t_5483a4b688120a 190
+scripts/batch-scan.mjs
+  s_5ebb12ab51b9f5::t_e2ace249eb4762 79-80,173-174,178-179,188-189
+src/cli.ts
+  s_5ebb12ab51b9f5::t_168f8b90b5f84a 55-59
+  s_5ebb12ab51b9f5::t_2237fab86c2ccc 6,11-54,60-75,77-79,81-92,95-97,106-111,115,169,176-181
+  s_5ebb12ab51b9f5::t_a4e969ac00bee5 160
+test/policy.test.ts
+  s_5ebb12ab51b9f5::t_0bf99089a4fffe 50-68,73-87
+  s_5ebb12ab51b9f5::t_4a92f18b09697d 10,22,39
+  s_5ebb12ab51b9f5::t_ef2971490815d7 69-72
+test/api-client.test.ts
+  s_5ebb12ab51b9f5::t_d7b0065693c29d 220
+  s_5ebb12ab51b9f5::t_ff5b9176c5a6bd 159-219,221-238
+  s_5ebb12ab51b9f5::t_168f8b90b5f84a 293-297
+  s_5ebb12ab51b9f5::t_29f958450bfdab 268-271,274-292,298-299,302-304,306,309-335,337-360,362
+  s_5ebb12ab51b9f5::t_5c8616329ab47d 384,411-412,416
+test/format.test.ts
+  s_5ebb12ab51b9f5::t_eb73d98b35cbd0 7,30,40-56,135-137,142,159,166,171,192-193,198,202
+  s_5ebb12ab51b9f5::t_e1604f3e5317b6 12,21-29
+  s_5ebb12ab51b9f5::t_168f8b90b5f84a 122-126
+  s_5ebb12ab51b9f5::t_dd250acb19fc97 4,9,57-121,127-134
+test/cli.test.ts
+  s_5ebb12ab51b9f5::t_373cadd6405506 6-19
+README_CN.md
+  s_5ebb12ab51b9f5::t_eca26c7d51f47e 28,114,262,284,302-303,319,323-324,326
+  s_5ebb12ab51b9f5::t_56b035a3d168d7 5,25,29,102-113,115-117,133,138,163-166,168-174,176,178,198,203-204,206-207,214
+  s_5ebb12ab51b9f5::t_ea18e105c236ca 180
+  s_5ebb12ab51b9f5::t_25dd44c83d7663 212
+  s_5ebb12ab51b9f5::t_4d822ee2560c4e 213
+test/config.test.ts
+  s_5ebb12ab51b9f5::t_6c81231817c2d3 76
+  s_5ebb12ab51b9f5::t_a9a30e1b43d1c8 21,44,47,77-85
+src/action.ts
+  s_5ebb12ab51b9f5::t_6645ca0d75d1d8 3,60,63-68,83
+  s_5ebb12ab51b9f5::t_22d339de9e42ec 47,78
+.github/workflows/pull-request.yml
+  s_5ebb12ab51b9f5::t_1e537d3cf8f546 38
+dist/cli/index.js
+  s_5ebb12ab51b9f5::t_83ac26142f0b85 2
+src/run.ts
+  s_5ebb12ab51b9f5::t_f33c22001aafb5 17-18,32,34
+dist/cli/index.js.map
+  s_5ebb12ab51b9f5::t_ab9d3b119c92f7 1
+dist/index.js.map
+  s_5ebb12ab51b9f5::t_a246d55310eec8 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "90c36262bd9b03b76f59c135db96802d2f9f6776",
+  "prompts": {},
+  "sessions": {
+    "s_5ebb12ab51b9f5": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "708d71fe-4e10-4644-ae96-c17d676f6a80",
+        "model": "claude-opus-5.5"
+      },
+      "human_author": "mingcheng <mingcheng@apache.org>"
+    }
+  }
+}
