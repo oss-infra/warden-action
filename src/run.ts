@@ -14,6 +14,8 @@ export interface RunHooks {
   sleep?: (milliseconds: number) => Promise<void>;
   onStatus?: (status: string) => void;
   onDebug?: (message: string) => void;
+  /** Called before a failed read-only request is retried. */
+  onRetry?: (message: string) => void;
 }
 
 export async function run(
@@ -27,7 +29,9 @@ export async function run(
       baseUrl: config.baseUrl,
       debug: config.debug,
       ...(hooks.fetchImpl ? { fetchImpl: hooks.fetchImpl } : {}),
+      ...(hooks.sleep ? { sleep: hooks.sleep } : {}),
       ...(hooks.onDebug ? { logger: hooks.onDebug } : {}),
+      ...(hooks.onRetry ? { onRetry: hooks.onRetry } : {}),
     });
   const results = await runScan(client, config, hooks);
   const policy = evaluatePolicy(results, config);

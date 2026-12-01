@@ -16,6 +16,12 @@ test("run combines scanner results with policy evaluation", async () => {
       sbomLicense: [],
       projectLicenseConflict: [],
     }),
+    getSensitiveInfo: async () => ({
+      dataStatus: "READY",
+      scanJobId: "scan-1",
+      totalPages: 1,
+      itemList: [{ rank: "High" }, { rank: "Urgent" }],
+    }),
   };
   const config: ScanConfig = {
     token: "token",
@@ -28,6 +34,7 @@ test("run combines scanner results with policy evaluation", async () => {
     failOnSeverity: "high",
     failOnLicenseConflict: true,
     failOnLicenseRisk: false,
+    failOnSensitiveSeverity: "critical",
     timeoutMs: 100,
     pollIntervalMs: 1,
   };
@@ -37,4 +44,5 @@ test("run combines scanner results with policy evaluation", async () => {
   assert.equal(outcome.results.scanId, "scan-1");
   assert.equal(outcome.policy.failed, true);
   assert.equal(outcome.policy.blockingVulnerabilities.length, 1);
+  assert.deepEqual(outcome.policy.blockingSensitiveRisks, [{ rank: "Urgent" }]);
 });

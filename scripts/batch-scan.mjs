@@ -76,6 +76,8 @@ const COLUMNS = [
   "warden_blocking_vulnerabilities",
   "warden_license_risks",
   "warden_license_conflicts",
+  "warden_sensitive_risks",
+  "warden_blocking_sensitive_risks",
   "warden_report",
   "warden_scanned_at",
   "warden_note",
@@ -168,10 +170,13 @@ function summarize(file) {
   const report = JSON.parse(fs.readFileSync(file, "utf8"));
   const vulns = report.details?.vulnerabilities ?? [];
   const s = report.summary;
+  // Reports older than schema 1.1 have no sensitive information fields.
+  const blockingSensitive = s.blockingSensitiveRisks ?? 0;
   return {
     warden_result: report.result,
     warden_branch: report.target.branch,
-    warden_security_risk: s.blockingVulnerabilities > 0 ? "是" : "否",
+    warden_security_risk:
+      s.blockingVulnerabilities + blockingSensitive > 0 ? "是" : "否",
     warden_compliance_risk:
       s.licenseRisks + s.licenseConflicts > 0 ? "是" : "否",
     warden_vulnerabilities: String(s.vulnerabilities),
@@ -180,6 +185,8 @@ function summarize(file) {
     warden_blocking_vulnerabilities: String(s.blockingVulnerabilities),
     warden_license_risks: String(s.licenseRisks),
     warden_license_conflicts: String(s.licenseConflicts),
+    warden_sensitive_risks: String(s.sensitiveRisks ?? ""),
+    warden_blocking_sensitive_risks: String(s.blockingSensitiveRisks ?? ""),
     warden_report: path.relative(path.dirname(csvPath), file),
     warden_scanned_at: fs.statSync(file).mtime.toISOString(),
     warden_note: "",

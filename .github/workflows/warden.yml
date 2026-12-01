@@ -23,6 +23,7 @@ on:
                     - all
                     - security
                     - licenses
+                    - sensitive
             debug:
                 description: Log redacted API request diagnostics
                 required: false
@@ -50,6 +51,7 @@ jobs:
                   scan_type: ${{ inputs.scan_type || 'all' }}
                   fail_on_severity: high
                   fail_on_license_risk: true
+                  fail_on_sensitive_severity: medium
                   enforce_policy: false
 
             - name: Save structured report
